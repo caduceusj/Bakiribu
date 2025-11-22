@@ -35,6 +35,8 @@ public class FallRespawn : MonoBehaviour
         // 2. Teleporta o personagem
         // Mantemos a posi��o Z original para n�o mov�-lo para frente/tr�s inesperadamente
         transform.position = new Vector3(respawnPoint.x, respawnPoint.y, transform.position.z);
+        transform.rotation = Quaternion.Euler(0, 0, 0);
+        
         // Se seu personagem usa um Rigidbody, � uma boa pr�tica zerar a velocidade tamb�m
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null)

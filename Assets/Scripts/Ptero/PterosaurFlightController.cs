@@ -1,5 +1,9 @@
 using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
+
+using Windows.Kinect;
+using Joint = Windows.Kinect.Joint;
 
 public class DinosaurController : MonoBehaviour
 {
@@ -26,6 +30,16 @@ public class DinosaurController : MonoBehaviour
     public float ringSpeedBoost = 5.0f;
     public float ringBoostDuration = 3.0f;
 
+    [Header("Configurações de Kinect2")]
+    public BodySourceView bodySourceView;
+    
+    private List<JointType> _joints = new List<JointType>
+    {
+        JointType.HandLeft,
+        JointType.HandRight,
+    };
+
+    
     // --- Propriedades e variáveis privadas ---
     public float CurrentSpeed { get; private set; }
     private Rigidbody rb;
@@ -135,6 +149,62 @@ public class DinosaurController : MonoBehaviour
         pitchInputPC = Input.GetAxis("Vertical");
         rollInputPC = 0f;
         if (Input.GetKey(KeyCode.E)) rollInputPC = -1f; else if (Input.GetKey(KeyCode.Q)) rollInputPC = 1f;
+        
+        //kinect input
+        if (bodySourceView.data != null)
+        {
+            foreach (var body in bodySourceView.data)
+            {
+                // If no body, skip
+                if (body == null)
+                    continue;
+
+                // If body isn't tracked
+                if (body.IsTracked)
+                {
+                    int id = 0;
+
+                    // Update joints
+                    foreach (JointType _joint in _joints)
+                    {
+                        // Get new target position
+                        Joint sourceJoint = body.Joints[_joint];
+                        Vector3 targetPosition = new Vector3(sourceJoint.Position.X, sourceJoint.Position.Y,
+                            sourceJoint.Position.Z);
+
+
+                        Debug.Log("Target ID: " + id + " TrackingState: " + sourceJoint.TrackingState.ToString() +
+                                  " Position: " + targetPosition);
+                        id++;
+                    }
+
+                    if (body.Joints[_joints[0]].Position.Y < body.Joints[_joints[1]].Position.Y)
+                    {
+
+                        yawInputPC =  - Mathf.Abs( body.Joints[_joints[0]].Position.Y - body.Joints[_joints[1]].Position.Y);
+                    }
+                    
+                    if (body.Joints[_joints[0]].Position.Y > body.Joints[_joints[1]].Position.Y)
+                    {
+
+                        yawInputPC =  Mathf.Abs( body.Joints[_joints[0]].Position.Y - body.Joints[_joints[1]].Position.Y);
+                    }
+                    
+                    if (body.Joints[_joints[0]].Position.Y > 0 &&   body.Joints[_joints[1]].Position.Y > 0)
+                    {
+                         pitchInputPC =  Mathf.Abs( body.Joints[_joints[0]].Position.Y - body.Joints[_joints[1]].Position.Y);
+                    }
+                    
+                    if (body.Joints[_joints[0]].Position.Y < 0 &&   body.Joints[_joints[1]].Position.Y < 0 )
+                    { 
+                        pitchInputPC =  - Mathf.Abs( body.Joints[_joints[0]].Position.Y - body.Joints[_joints[1]].Position.Y);
+                    }
+
+                }
+            }
+            rollInputPC = 0f;
+        }
+
     }
     private void HandleSteeringPC()
     {
